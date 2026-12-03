@@ -1,0 +1,48 @@
+type: markdown
+title: WAN Monitor
+entity_id:
+  - sensor.wan_failover
+content: |
+  {% set e = 'sensor.wan_failover' %}
+  {% set h = states(e) %}
+  {% set valid = h in ['healthy', 'runner_missing'] %}
+  {% set p = state_attr(e, 'fiber') if valid else 'unknown' %}
+  {% set b = state_attr(e, 'lte') if valid else 'unknown' %}
+  {% set a = state_attr(e, 'active') | lower if valid else 'unknown' %}
+  {% if not valid %}
+  ## ⚠️ Status unavailable
+  {% elif p == 'offline' and b == 'offline' %}
+  ## 🔴 No internet
+  {% elif a == 'fiber' and p == 'online' %}
+  ## 🟢 Primary WAN
+  `{{ state_attr(e, 'primary_gateway') }}` · Active
+  {% elif a == 'lte' and b == 'online' %}
+  ## 🟠 Backup WAN
+  `{{ state_attr(e, 'backup_gateway') }}` · Active
+  {% else %}
+  ## ⚠️ Connection degraded
+  {% endif %}
+
+  ---
+
+  **Primary** — {{ '🟢 Online' if p == 'online' else '🔴 Offline' if p == 'offline' else '⚪ Unknown' }}
+
+  **Backup** — {{ '🟢 Active' if b == 'online' and a == 'lte' else '🟢 Standby' if b == 'online' else '🔴 Offline' if b == 'offline' else '⚪ Unknown' }}
+
+  **Watchdog** — {{ '🟢 Healthy' if h == 'healthy' else '🟠 Runner missing' if h == 'runner_missing' else '🔴 ' ~ h }}
+
+  ---
+
+  {% if h != 'healthy' %}
+  ⚠️ Watchdog needs attention.
+  {% elif a == 'lte' and p == 'online' %}
+  Waiting for stable primary connection.
+  {% elif a == 'lte' and b == 'online' %}
+  Failover active.
+  {% elif p == 'online' and b == 'online' %}
+  Automatic failover ready.
+  {% elif p == 'online' %}
+  Backup unavailable.
+  {% else %}
+  Connectivity degraded.
+  {% endif %}
