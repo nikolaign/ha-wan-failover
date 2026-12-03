@@ -1,0 +1,13 @@
+config.json
+status.json
+status.json.tmp
+*.lock
+*.log
+*.log.*
+routes-owned*
+simulate_primary_down
+__pycache__/
+*.pyc
+.DS_Store
+.env
+*.bak
