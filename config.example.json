@@ -1,0 +1,8 @@
+{
+  "interface": "eth0",
+  "primary_gateway": "192.168.50.1",
+  "backup_gateway": "192.168.50.2",
+  "check_interval_seconds": 15,
+  "failure_count": 3,
+  "recovery_seconds": 60
+}
