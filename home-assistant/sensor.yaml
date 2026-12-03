@@ -1,0 +1,15 @@
+# Merge the list item into an existing command_line section, if present.
+command_line:
+  - sensor:
+      name: WAN Failover
+      unique_id: wan_failover_status
+      command: "sh /config/wan_failover/read_status.sh"
+      scan_interval: 30
+      command_timeout: 5
+      value_template: "{{ value_json.health }}"
+      json_attributes:
+        - fiber
+        - lte
+        - active
+        - primary_gateway
+        - backup_gateway
