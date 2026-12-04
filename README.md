@@ -1,8 +1,10 @@
 # HA WAN Failover
 
+**V4.1** - Static policy routes, independent WAN probes and automatic recovery.
+
 A small watchdog for Home Assistant OS that switches the host to a second internet gateway when the primary connection goes down. I built it for a Raspberry Pi, a fiber router and a spare 4G router. It runs inside the Advanced SSH & Web Terminal add-on and uses Python's standard library and Linux policy routing. No separate container is needed.
 
-The original setup was tested on a Raspberry Pi 3 with HAOS, two Huawei routers and Tailscale. This configurable public version has local tests but has not been retested on that hardware yet.
+V4.1 was tested on a Raspberry Pi 3B running HAOS 18.5 with two Huawei routers and Tailscale. Both a simulated outage and a physical fiber outage were tested, including recovery and a full host reboot. The four V4.1 unit tests also passed. Other hardware and network layouts need their own validation.
 
 ## Network layout
 
@@ -33,9 +35,9 @@ ip -4 route show default
 ip -6 route show default
 ```
 
-Edit `config.json` with your own interface name and both gateway addresses. The example addresses are placeholders. Keep this file private. Use an unused policy rule priority 5100, routing table 42429, packet mark 0x40000000, route protocol 99 and default route metric 50. These values are reserved by the script; the normal default routes must have a higher metric. Check for conflicts with VPNs and other routing software before proceeding. Both gateways must be reachable through the chosen interface, and the primary route should remain present when its WAN is down. The script does not manage DHCP or DNS; use resolvers reachable through either WAN.
+Edit `config.json` with your own interface name and both gateway addresses. The example addresses are placeholders. Keep this file private. Reserve unused policy rule priorities 5100–5103, routing tables 42429 and 42430, packet marks 0x40000000 and 0x20000000, route protocol 99 and default route metric 50. These values are reserved by the script; the normal default routes must have a higher metric. Check for conflicts with VPNs and other routing software before proceeding. Both gateways must be reachable through the chosen interface, and the primary route should remain present when its WAN is down. The script does not manage DHCP or DNS; use resolvers reachable through either WAN.
 
-First run in monitor mode (temporary probe routing only):
+The probe tables stay fixed while the process runs: table 42429 points to the primary, table 42430 to the backup. Exact-match unreachable fallback rules prevent marked probes from falling through to the wrong WAN if their route disappears. The script verifies these objects periodically; it does not rewrite them every probe cycle. First run in monitor mode (temporary probe routing only):
 
 ```sh
 python3 watchdog.py
@@ -80,6 +82,24 @@ Confirm `sensor.wan_failover` exists in Developer Tools > States. Add a Manual d
 - No guarantee of connectivity if the primary router also provides the only LAN path and loses power, both WANs fail, or the HA host freezes. Existing sessions may drop during a switch. No automatic restart of the runner itself is provided.
 - To remove: delete only the runner entry from `init_commands`, stop the runner gracefully (or stop the SSH add-on), and use a local terminal to verify the original routes. If a crash left routes behind, with all runner/watchdog processes stopped and the original `config.json` intact, run `python3 /config/wan_failover/watchdog.py --cleanup` from the SSH add-on before deleting files. If necessary temporarily start the add-on without its runner entry. Do not manually flush unknown routes or delete the journal to bypass a conflict. Remove the optional sensor/card afterwards.
 
-Tests: `python3 -m unittest discover -s tests` (no real routing changes).
+## Field test (December 2026)
+
+| Test | V4.1 |
+|---|---|
+| Simulated failover / failback | 32.2 s / 74.9 s |
+| Physical WAN outage / recovery | 29.2 s / 75.8 s |
+| Local HA and remote Tailscale access | Passed |
+| Full host reboot and automatic startup | Passed |
+| Normal probe route mutations | None observed in a 60-second monitor |
+
+Times are measured from the first logged detection, not from physical disconnection. These are observations from one deployment, not guaranteed service levels. The previous implementation repeatedly replaced a single probe route, causing frequent netlink events. V4.1 eliminates those writes during steady-state operation. Memory and storage pressure improved in the short test, but the hardware still experienced intermittent pressure; 24–48 hour stability is not established.
+
+## Upgrade from an older installation
+
+Use local SSH, stop the old runner and watchdog gracefully, and verify their owned routes and journal have been cleaned by the old version before copying files. Keep a backup of the old scripts and configuration. Never delete an ownership journal or flush unrelated routing tables to force an upgrade. Do not run two versions simultaneously. The existing startup command and status reader can be retained. V4.1 status contains health, fiber, lte and active; gateway addresses are not emitted.
+
+Tests: copy `config.example.json` to `config.json` in a clean checkout, then run `python3 -B -m unittest -v test_watchdog` (mocked operations, no real routing changes).
+
+[Architecture and field-test notes (PDF)](HA-WAN-Failover.pdf).
 
 MIT license.

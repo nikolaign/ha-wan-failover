@@ -2,7 +2,7 @@
 set -u
 cd -- "$(dirname -- "$0")" || exit 1
 base=$(pwd -P)
-command -v flock >/dev/null 2>&1 || { echo 'flock unavailable' >&2; exit 1; }
+command -v flock >/dev/null 2>&1 || exit 1
 exec 9>runner.lock
 flock -n 9 || exit 0
 rm -f simulate_primary_down
@@ -20,5 +20,8 @@ while true; do
   child=$!
   wait "$child"
   child=''
-  sleep 20
+  sleep 20 &
+  child=$!
+  wait "$child"
+  child=''
 done

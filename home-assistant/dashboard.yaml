@@ -15,10 +15,10 @@ content: |
   ## 🔴 No internet
   {% elif a == 'fiber' and p == 'online' %}
   ## 🟢 Primary WAN
-  `{{ state_attr(e, 'primary_gateway') }}` · Active
+  Active gateway
   {% elif a == 'lte' and b == 'online' %}
   ## 🟠 Backup WAN
-  `{{ state_attr(e, 'backup_gateway') }}` · Active
+  Active gateway
   {% else %}
   ## ⚠️ Connection degraded
   {% endif %}

@@ -11,5 +11,3 @@ command_line:
         - fiber
         - lte
         - active
-        - primary_gateway
-        - backup_gateway
