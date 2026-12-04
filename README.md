@@ -1,5 +1,7 @@
 # HA WAN Failover
 
+Created and maintained by **[seraphi](https://github.com/nikolaign)**.
+
 **V4.1** - Static policy routes, independent WAN probes and automatic recovery.
 
 A small watchdog for Home Assistant OS that switches the host to a second internet gateway when the primary connection goes down. I built it for a Raspberry Pi, a fiber router and a spare 4G router. It runs inside the Advanced SSH & Web Terminal add-on and uses Python's standard library and Linux policy routing. No separate container is needed.
@@ -102,4 +104,8 @@ Tests: copy `config.example.json` to `config.json` in a clean checkout, then run
 
 [Architecture and field-test notes (PDF)](HA-WAN-Failover.pdf).
 
-MIT license.
+## License and credit
+
+Licensed under the [MIT License](LICENSE). Copyright (c) 2026 seraphi (nikolaign).
+
+If you build on this project, a credit and link to the original repository are appreciated. The copyright and license notices must be retained as required by the MIT License.
